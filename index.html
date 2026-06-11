@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prijsvergelijker — Hipdekbedovertrek</title>
+  <style>
+    :root {
+      --blauw: #1559b3;
+      --blauw-donker: #0e3f80;
+      --blauw-licht: #eaf2fc;
+      --groen: #e7f6ec;
+      --groen-rand: #34a853;
+      --oranje: #fff4e0;
+      --oranje-rand: #f5a623;
+      --rood: #fdeaea;
+      --rood-rand: #d93025;
+      --grijs: #f5f7fa;
+      --tekst: #1f2733;
+      --tekst-zacht: #5b6675;
+      --rand: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--tekst);
+      background: var(--grijs);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--blauw) 0%, var(--blauw-donker) 100%);
+      color: #fff;
+      padding: 28px 24px;
+    }
+
+    header .wrap { max-width: 1200px; margin: 0 auto; }
+
+    header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+    header p { margin: 0; opacity: 0.9; font-size: 14px; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--rand);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .stat-card .label {
+      font-size: 13px;
+      color: var(--tekst-zacht);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-card .value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--blauw);
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border: 1px solid var(--rand);
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
+    .toolbar input[type="text"]:focus {
+      outline: none;
+      border-color: var(--blauw);
+      box-shadow: 0 0 0 3px var(--blauw-licht);
+    }
+
+    .legend { display: flex; gap: 14px; font-size: 13px; color: var(--tekst-zacht); flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .dot.groen { background: var(--groen-rand); }
+    .dot.oranje { background: var(--oranje-rand); }
+    .dot.rood { background: var(--rood-rand); }
+
+    .table-wrap {
+      background: #fff;
+      border: 1px solid var(--rand);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+    th, td { padding: 12px 14px; text-align: left; }
+
+    thead th {
+      background: var(--blauw-licht);
+      color: var(--blauw-donker);
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--rand);
+    }
+
+    tbody tr.data-row { border-top: 1px solid var(--rand); }
+    tbody tr.data-row.groen { background: var(--groen); }
+    tbody tr.data-row.oranje { background: var(--oranje); }
+    tbody tr.data-row.rood { background: var(--rood); }
+    tbody tr.data-row.neutraal { background: #fff; }
+
+    td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    .verschil-pos { color: var(--groen-rand); font-weight: 600; }
+    .verschil-neg { color: var(--rood-rand); font-weight: 600; }
+    .verschil-neutraal { color: var(--tekst-zacht); }
+
+    .toggle-btn {
+      cursor: pointer;
+      border: 1px solid var(--rand);
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--blauw);
+    }
+    .toggle-btn:hover { background: var(--blauw-licht); }
+
+    tr.bron-row td { background: #fbfdff; padding: 0; }
+    .bron-inner { padding: 12px 18px; }
+    .bron-inner h4 { margin: 0 0 8px; font-size: 13px; color: var(--tekst-zacht); }
+    .bron-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .bron-list li {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 7px 10px; background: #fff; border: 1px solid var(--rand); border-radius: 8px;
+    }
+    .bron-list a { color: var(--blauw); text-decoration: none; }
+    .bron-list a:hover { text-decoration: underline; }
+
+    .muted { color: var(--tekst-zacht); font-size: 13px; }
+    .center { text-align: center; }
+
+    .badge {
+      display: inline-block; background: var(--blauw-licht); color: var(--blauw-donker);
+      border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 600;
+    }
+
+    .loading, .error {
+      padding: 40px; text-align: center; color: var(--tekst-zacht);
+    }
+    .error { color: var(--rood-rand); }
+
+    footer { text-align: center; padding: 24px; color: var(--tekst-zacht); font-size: 13px; }
+    code { background: #fff; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--rand); }
+
+    /* Login-overlay */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: linear-gradient(135deg, var(--blauw) 0%, var(--blauw-donker) 100%);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-card {
+      background: #fff; border-radius: 16px; padding: 32px;
+      width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+    .login-card h2 { margin: 0 0 4px; font-size: 20px; color: var(--blauw-donker); }
+    .login-card p.sub { margin: 0 0 20px; font-size: 14px; color: var(--tekst-zacht); }
+    .login-card label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; color: var(--tekst); }
+    .login-card input {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--rand);
+      border-radius: 10px; font-size: 15px;
+    }
+    .login-card input:focus { outline: none; border-color: var(--blauw); box-shadow: 0 0 0 3px var(--blauw-licht); }
+    .login-card button {
+      width: 100%; margin-top: 20px; padding: 12px; border: none; cursor: pointer;
+      background: var(--blauw); color: #fff; font-size: 15px; font-weight: 600; border-radius: 10px;
+    }
+    .login-card button:hover { background: var(--blauw-donker); }
+    .login-card button:disabled { opacity: 0.6; cursor: default; }
+    .login-error { color: var(--rood-rand); font-size: 14px; margin: 14px 0 0; min-height: 18px; }
+    .login-logo { font-size: 32px; text-align: center; margin-bottom: 10px; }
+    .hidden { display: none !important; }
+
+    .logout-btn {
+      background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+    }
+    .logout-btn:hover { background: rgba(255,255,255,0.28); }
+    header .wrap.met-logout { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  </style>
+</head>
+<body>
+  <!-- Login-scherm: zichtbaar tot iemand is ingelogd. -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <div class="login-logo">🔒</div>
+      <h2>Prijsvergelijker</h2>
+      <p class="sub">Log in om het dashboard te bekijken.</p>
+      <form id="login-form">
+        <label for="login-email">E-mailadres</label>
+        <input type="email" id="login-email" autocomplete="username" required />
+        <label for="login-password">Wachtwoord</label>
+        <input type="password" id="login-password" autocomplete="current-password" required />
+        <button type="submit" id="login-submit">Inloggen</button>
+        <p class="login-error" id="login-error"></p>
+      </form>
+    </div>
+  </div>
+
+  <header>
+    <div class="wrap met-logout">
+      <div>
+        <h1>📊 Prijsvergelijker — Hipdekbedovertrek</h1>
+        <p>Wekelijks overzicht van onze prijzen versus de gemiddelde marktprijs.</p>
+      </div>
+      <button class="logout-btn hidden" id="logout-btn">Uitloggen</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats">
+      <div class="stat-card">
+        <div class="label">Laatste run</div>
+        <div class="value" id="stat-laatste">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Producten verwerkt</div>
+        <div class="value" id="stat-totaal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Succesvol vergeleken</div>
+        <div class="value" id="stat-succes">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Status</div>
+        <div class="value" id="stat-status">—</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <input type="text" id="filter" placeholder="🔍 Filter op productnaam of EAN…" />
+      <div class="legend">
+        <span><span class="dot groen"></span> Wij goedkoper</span>
+        <span><span class="dot oranje"></span> Gelijk</span>
+        <span><span class="dot rood"></span> Wij duurder</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>EAN</th>
+            <th class="num">Onze prijs</th>
+            <th class="num">Gem. markt</th>
+            <th class="num">Verschil</th>
+            <th class="num">%</th>
+            <th class="num">Bronnen</th>
+            <th>Laatste check</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="9" class="loading">Gegevens laden…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    Prijsvergelijker · Hipdekbedovertrek · automatisch bijgewerkt via GitHub Actions
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ======================================================================
+    // CONFIGURATIE — vul hier je Supabase-gegevens in.
+    // Gebruik de PUBLIEKE (anon) key, niet de service-role key.
+    // De anon key mag publiek zijn: de DATA is afgeschermd via Supabase Auth
+    // + een RLS-policy die alleen INGELOGDE gebruikers laat lezen.
+    // Maak de dashboard-accounts (jij + Edwin) aan in Supabase:
+    //   Authentication → Users → Add user.
+    // ======================================================================
+    const SUPABASE_URL = "https://JOUW-PROJECT.supabase.co";
+    const SUPABASE_KEY = "JOUW-ANON-KEY";
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let alleRijen = [];
+
+    function fmtEuro(value) {
+      if (value === null || value === undefined || isNaN(value)) return "—";
+      return "€ " + Number(value).toLocaleString("nl-NL", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2,
+      });
+    }
+
+    function fmtDatum(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d)) return "—";
+      return d.toLocaleString("nl-NL", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text == null ? "" : String(text);
+      return div.innerHTML;
+    }
+
+    async function laadStats() {
+      const { data, error } = await client
+        .from("runs")
+        .select("*")
+        .order("started_at", { ascending: false })
+        .limit(1);
+
+      if (error || !data || data.length === 0) {
+        document.getElementById("stat-laatste").textContent = "Geen runs";
+        return null;
+      }
+      const run = data[0];
+      document.getElementById("stat-laatste").textContent =
+        fmtDatum(run.finished_at || run.started_at);
+      document.getElementById("stat-totaal").textContent = run.total_products ?? "—";
+      document.getElementById("stat-succes").textContent = run.successful ?? "—";
+      const statusEl = document.getElementById("stat-status");
+      statusEl.textContent = run.status || "—";
+      statusEl.style.fontSize = "18px";
+      return run;
+    }
+
+    async function laadVergelijkingen() {
+      // Pak de meest recente run en toon alleen die resultaten.
+      const { data: runs } = await client
+        .from("runs")
+        .select("run_id")
+        .order("started_at", { ascending: false })
+        .limit(1);
+
+      let query = client.from("price_comparisons").select("*");
+      if (runs && runs.length > 0) {
+        query = query.eq("run_id", runs[0].run_id);
+      }
+      query = query.order("title", { ascending: true });
+
+      const { data, error } = await query;
+      if (error) {
+        toonFout("Kon de vergelijkingen niet laden: " + error.message);
+        return;
+      }
+      alleRijen = data || [];
+      render(alleRijen);
+    }
+
+    function classificeer(onze, markt) {
+      if (onze == null || markt == null) return "neutraal";
+      const verschil = markt - onze; // positief = wij goedkoper
+      const drempel = markt * 0.01;  // 1% marge telt als "gelijk"
+      if (verschil > drempel) return "groen";
+      if (verschil < -drempel) return "rood";
+      return "oranje";
+    }
+
+    function render(rijen) {
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+
+      if (!rijen.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="9" class="loading">Geen producten gevonden.</td></tr>';
+        return;
+      }
+
+      rijen.forEach((r, i) => {
+        const onze = r.our_price;
+        const markt = r.average_market_price;
+        const klasse = classificeer(onze, markt);
+
+        let verschilHtml = '<span class="verschil-neutraal">—</span>';
+        let pctHtml = '<span class="verschil-neutraal">—</span>';
+        if (onze != null && markt != null) {
+          const diff = markt - onze; // positief = wij goedkoper
+          const pct = markt !== 0 ? (diff / markt) * 100 : 0;
+          const cls = diff > 0 ? "verschil-pos" : (diff < 0 ? "verschil-neg" : "verschil-neutraal");
+          const teken = diff > 0 ? "+" : "";
+          verschilHtml = `<span class="${cls}">${teken}${fmtEuro(diff)}</span>`;
+          pctHtml = `<span class="${cls}">${teken}${pct.toFixed(1)}%</span>`;
+        }
+
+        const bronnen = Array.isArray(r.sources) ? r.sources : [];
+        const naam = r.variant_title && r.variant_title !== "Default Title"
+          ? `${r.title} <span class="muted">(${escapeHtml(r.variant_title)})</span>`
+          : escapeHtml(r.title);
+
+        const dataRow = document.createElement("tr");
+        dataRow.className = "data-row " + klasse;
+        dataRow.innerHTML = `
+          <td>${r.shopify_url
+              ? `<a href="${escapeHtml(r.shopify_url)}" target="_blank" rel="noopener">${naam}</a>`
+              : naam}</td>
+          <td class="muted">${escapeHtml(r.ean)}</td>
+          <td class="num">${fmtEuro(onze)}</td>
+          <td class="num">${fmtEuro(markt)}</td>
+          <td class="num">${verschilHtml}</td>
+          <td class="num">${pctHtml}</td>
+          <td class="num"><span class="badge">${bronnen.length}</span></td>
+          <td>${fmtDatum(r.searched_at)}</td>
+          <td class="center">${bronnen.length
+              ? `<button class="toggle-btn" data-target="bron-${i}">Bronnen ▾</button>`
+              : ""}</td>
+        `;
+        tbody.appendChild(dataRow);
+
+        if (bronnen.length) {
+          const bronRow = document.createElement("tr");
+          bronRow.className = "bron-row";
+          bronRow.id = `bron-${i}`;
+          bronRow.style.display = "none";
+
+          const items = bronnen.map((b) => `
+            <li>
+              <span>${b.url
+                  ? `<a href="${escapeHtml(b.url)}" target="_blank" rel="noopener">${escapeHtml(b.name)}</a>`
+                  : escapeHtml(b.name)}</span>
+              <strong>${fmtEuro(b.price)}</strong>
+            </li>`).join("");
+
+          bronRow.innerHTML = `
+            <td colspan="9">
+              <div class="bron-inner">
+                <h4>Gevonden bij ${bronnen.length} verkoper(s):</h4>
+                <ul class="bron-list">${items}</ul>
+              </div>
+            </td>`;
+          tbody.appendChild(bronRow);
+        }
+      });
+
+      // Uitklap-knoppen koppelen.
+      tbody.querySelectorAll(".toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const row = document.getElementById(btn.dataset.target);
+          if (!row) return;
+          const open = row.style.display !== "none";
+          row.style.display = open ? "none" : "table-row";
+          btn.textContent = open ? "Bronnen ▾" : "Bronnen ▴";
+        });
+      });
+    }
+
+    function toonFout(msg) {
+      document.getElementById("tbody").innerHTML =
+        `<tr><td colspan="9" class="error">${escapeHtml(msg)}</td></tr>`;
+    }
+
+    // Filter op productnaam of EAN.
+    document.getElementById("filter").addEventListener("input", (e) => {
+      const term = e.target.value.toLowerCase().trim();
+      if (!term) { render(alleRijen); return; }
+      const gefilterd = alleRijen.filter((r) =>
+        (r.title || "").toLowerCase().includes(term) ||
+        (r.variant_title || "").toLowerCase().includes(term) ||
+        (r.ean || "").toLowerCase().includes(term)
+      );
+      render(gefilterd);
+    });
+
+    // ---- Authenticatie -------------------------------------------------
+    const overlay = document.getElementById("login-overlay");
+    const logoutBtn = document.getElementById("logout-btn");
+    const loginForm = document.getElementById("login-form");
+    const loginError = document.getElementById("login-error");
+    const loginSubmit = document.getElementById("login-submit");
+
+    async function toonDashboard() {
+      overlay.classList.add("hidden");
+      logoutBtn.classList.remove("hidden");
+      try {
+        await laadStats();
+        await laadVergelijkingen();
+      } catch (err) {
+        toonFout("Onverwachte fout: " + err.message);
+      }
+    }
+
+    function toonLogin() {
+      overlay.classList.remove("hidden");
+      logoutBtn.classList.add("hidden");
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      loginSubmit.disabled = true;
+      loginSubmit.textContent = "Bezig…";
+
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      const { error } = await client.auth.signInWithPassword({ email, password });
+
+      loginSubmit.disabled = false;
+      loginSubmit.textContent = "Inloggen";
+
+      if (error) {
+        loginError.textContent = "Inloggen mislukt: controleer e-mail en wachtwoord.";
+        return;
+      }
+      await toonDashboard();
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await client.auth.signOut();
+      toonLogin();
+    });
+
+    // Init: check of we al een geldige sessie hebben.
+    (async function init() {
+      if (SUPABASE_URL.includes("JOUW-PROJECT") || SUPABASE_KEY.includes("JOUW-ANON")) {
+        overlay.classList.add("hidden");
+        toonFout("Configureer eerst SUPABASE_URL en SUPABASE_KEY bovenaan het <script>-blok in index.html.");
+        return;
+      }
+      const { data } = await client.auth.getSession();
+      if (data && data.session) {
+        await toonDashboard();
+      } else {
+        toonLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
