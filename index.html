@@ -367,19 +367,31 @@
         .select("run_id")
         .order("started_at", { ascending: false })
         .limit(1);
+      const runId = runs && runs.length > 0 ? runs[0].run_id : null;
 
-      let query = client.from("price_comparisons").select("*");
-      if (runs && runs.length > 0) {
-        query = query.eq("run_id", runs[0].run_id);
-      }
-      query = query.order("title", { ascending: true });
+      // Supabase geeft max 1000 rijen per query terug -> in blokken pagineren
+      // zodat de volledige catalogus (5000+) geladen wordt.
+      const CHUNK = 1000;
+      let from = 0;
+      let alles = [];
+      while (true) {
+        let query = client
+          .from("price_comparisons")
+          .select("*")
+          .order("title", { ascending: true })
+          .range(from, from + CHUNK - 1);
+        if (runId) query = query.eq("run_id", runId);
 
-      const { data, error } = await query;
-      if (error) {
-        toonFout("Kon de vergelijkingen niet laden: " + error.message);
-        return;
+        const { data, error } = await query;
+        if (error) {
+          toonFout("Kon de vergelijkingen niet laden: " + error.message);
+          return;
+        }
+        alles = alles.concat(data || []);
+        if (!data || data.length < CHUNK) break;
+        from += CHUNK;
       }
-      alleRijen = data || [];
+      alleRijen = alles;
       render(alleRijen);
     }
 
