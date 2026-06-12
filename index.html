@@ -419,11 +419,12 @@
         }
 
         const bronnen = Array.isArray(r.sources) ? r.sources : [];
-        const herkomst = bronnen.some(s => /google/i.test(s.name || "")) ? "Google"
-              : (bronnen.some(s => /bol\.com/i.test(s.name || "")) ? "bol.com" : null);
-        const herkomstHtml = herkomst
-              ? `<span class="bron-badge bron-${herkomst === "Google" ? "google" : "bol"}">${herkomst}</span>`
-              : '<span class="muted">—</span>';
+        const heeftBol = bronnen.some(s => /bol/i.test(s.name || ""));
+        const heeftGoogle = bronnen.some(s => /google/i.test(s.name || ""));
+        let herkomstHtml = "";
+        if (heeftBol) herkomstHtml += '<span class="bron-badge bron-bol">bol.com</span> ';
+        if (heeftGoogle) herkomstHtml += '<span class="bron-badge bron-google">Google</span>';
+        if (!herkomstHtml) herkomstHtml = '<span class="muted">—</span>';
         const naam = r.variant_title && r.variant_title !== "Default Title"
           ? `${r.title} <span class="muted">(${escapeHtml(r.variant_title)})</span>`
           : escapeHtml(r.title);
