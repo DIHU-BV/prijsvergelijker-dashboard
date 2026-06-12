@@ -95,6 +95,21 @@
       box-shadow: 0 0 0 3px var(--blauw-licht);
     }
 
+    .toolbar select {
+      padding: 11px 14px;
+      border: 1px solid var(--rand);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--tekst);
+      cursor: pointer;
+    }
+    .toolbar select:focus {
+      outline: none;
+      border-color: var(--blauw);
+      box-shadow: 0 0 0 3px var(--blauw-licht);
+    }
+
     .legend { display: flex; gap: 14px; font-size: 13px; color: var(--tekst-zacht); flex-wrap: wrap; }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
@@ -264,6 +279,13 @@
 
     <div class="toolbar">
       <input type="text" id="filter" placeholder="🔍 Filter op productnaam of EAN…" />
+      <select id="status-filter">
+        <option value="all">Alle producten</option>
+        <option value="groen">Wij goedkoper</option>
+        <option value="oranje">Gelijk</option>
+        <option value="rood">Te duur (wij duurder)</option>
+        <option value="neutraal">Geen marktdata</option>
+      </select>
       <div class="legend">
         <span><span class="dot groen"></span> Wij goedkoper</span>
         <span><span class="dot oranje"></span> Gelijk</span>
@@ -503,17 +525,23 @@
         `<tr><td colspan="10" class="error">${escapeHtml(msg)}</td></tr>`;
     }
 
-    // Filter op productnaam of EAN.
-    document.getElementById("filter").addEventListener("input", (e) => {
-      const term = e.target.value.toLowerCase().trim();
-      if (!term) { render(alleRijen); return; }
-      const gefilterd = alleRijen.filter((r) =>
-        (r.title || "").toLowerCase().includes(term) ||
-        (r.variant_title || "").toLowerCase().includes(term) ||
-        (r.ean || "").toLowerCase().includes(term)
-      );
+    // Gecombineerd filter: tekst (naam/EAN) + status (goedkoper/gelijk/te duur/geen data).
+    function pasFiltersToe() {
+      const term = (document.getElementById("filter").value || "").toLowerCase().trim();
+      const status = document.getElementById("status-filter").value;
+      const gefilterd = alleRijen.filter((r) => {
+        const tekstOk = !term
+          || (r.title || "").toLowerCase().includes(term)
+          || (r.variant_title || "").toLowerCase().includes(term)
+          || (r.ean || "").toLowerCase().includes(term);
+        const statusOk = status === "all"
+          || classificeer(r.our_price, r.average_market_price) === status;
+        return tekstOk && statusOk;
+      });
       render(gefilterd);
-    });
+    }
+    document.getElementById("filter").addEventListener("input", pasFiltersToe);
+    document.getElementById("status-filter").addEventListener("change", pasFiltersToe);
 
     // ---- Authenticatie -------------------------------------------------
     const overlay = document.getElementById("login-overlay");
